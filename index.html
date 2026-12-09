@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decorate the Christmas Tree - ESL Listening Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', 'Nunito', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            background: radial-gradient(circle at 50% 30%, #1e3a8a 0%, #0f172a 70%, #020617 100%);
+        }
+
+        /* Snowfall Animation */
+        .snowflake {
+            position: fixed;
+            top: -10px;
+            color: white;
+            user-select: none;
+            pointer-events: none;
+            z-index: 1;
+            animation: fall linear infinite;
+            opacity: 0.8;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg); }
+            100% { transform: translateY(110vh) rotate(360deg); }
+        }
+
+        /* Ornament Styling & Gloss */
+        .ornament {
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background-color 0.25s ease;
+            box-shadow: inset -5px -7px 12px rgba(0,0,0,0.38), inset 5px 5px 10px rgba(255,255,255,0.65), 0 8px 15px rgba(0,0,0,0.45);
+            cursor: grab;
+        }
+        .ornament:active {
+            cursor: grabbing;
+            transform: scale(1.14);
+        }
+        .ornament.selected-ball {
+            box-shadow: 0 0 0 4px #fde047, 0 0 22px #fde047, inset -5px -7px 12px rgba(0,0,0,0.38), inset 5px 5px 10px rgba(255,255,255,0.65);
+            transform: scale(1.14);
+            z-index: 30;
+        }
+
+        /* Drop Slot Pulse */
+        .tree-slot {
+            transition: all 0.2s ease;
+        }
+        .tree-slot.drag-over {
+            transform: translate(-50%, -50%) scale(1.25) !important;
+            background-color: rgba(253, 224, 71, 0.45);
+            border-color: #fde047;
+            box-shadow: 0 0 18px #fde047;
+        }
+
+        /* Festive Twinkle Lights */
+        @keyframes twinkle {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+        }
+        .twinkle-light {
+            animation: twinkle 1.8s infinite ease-in-out;
+        }
+
+        /* Star Glow */
+        @keyframes starPulse {
+            0%, 100% { filter: drop-shadow(0 0 12px #facc15) drop-shadow(0 0 25px #f59e0b); transform: scale(1) rotate(0deg); }
+            50% { filter: drop-shadow(0 0 20px #fef08a) drop-shadow(0 0 40px #f59e0b); transform: scale(1.06) rotate(3deg); }
+        }
+        .tree-star {
+            animation: starPulse 3s infinite ease-in-out;
+            transform-origin: center;
+        }
+
+        /* Custom Scrollbar for Leaderboard */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.25); border-radius: 10px; }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col text-white relative">
+
+    <!-- Snow Container -->
+    <div id="snow-container" class="fixed inset-0 pointer-events-none z-0"></div>
+
+    <!-- Top Header Bar -->
+    <header class="relative z-20 flex items-center justify-between px-6 py-2.5 bg-slate-900/80 border-b-2 border-amber-400/40 backdrop-blur-md shadow-lg">
+        <div class="flex items-center gap-3">
+            <span class="text-3xl">🎄</span>
+            <div>
+                <h1 class="text-xl md:text-2xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-300">
+                    DECORATE THE CHRISTMAS TREE!
+                </h1>
+                <p class="text-xs text-sky-200 font-semibold tracking-wider uppercase">ESL Classroom Listening Challenge</p>
+            </div>
+        </div>
+
+        <!-- Active Player Input & Audio Toggle -->
+        <div class="flex items-center gap-3">
+            <div class="flex items-center bg-slate-800/90 border-2 border-sky-400/50 rounded-2xl px-3 py-1.5 shadow-inner">
+                <span class="text-lg mr-2">🧑‍🎓</span>
+                <label for="student-name" class="text-xs font-bold text-sky-300 mr-2 uppercase">Player:</label>
+                <input id="student-name" type="text" placeholder="Student Name" value="Student 1" maxlength="16"
+                    class="bg-transparent text-white font-bold text-base focus:outline-none w-32 md:w-40 placeholder-slate-400">
+            </div>
+
+            <button id="sound-toggle-btn" onclick="toggleSound()" title="Toggle Sound Effects"
+                class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xl transition shadow">
+                🔊
+            </button>
+
+            <button onclick="openTeacherModal()"
+                class="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 border-2 border-purple-300/40 font-bold text-sm shadow-lg transition transform hover:scale-105 active:scale-95">
+                <span>👩‍🏫</span>
+                <span>Teacher Key</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main 16:9 Classroom Arena -->
+    <main class="relative z-10 flex-1 grid grid-cols-12 gap-4 p-4 overflow-hidden">
+
+        <!-- LEFT PANEL: Unplaced Balls + 10-Color Palette (3 Columns) -->
+        <section class="col-span-3 flex flex-col gap-3 h-full overflow-hidden">
+
+            <!-- Step 1: Ornament Tray -->
+            <div class="bg-slate-900/75 backdrop-blur-md border-2 border-sky-400/30 rounded-3xl p-3.5 shadow-xl flex flex-col">
+                <div class="flex items-center justify-between mb-1.5">
+                    <h2 class="text-sm font-extrabold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+                        <span>1️⃣</span> Ornaments
+                    </h2>
+                    <span id="placed-counter" class="text-xs font-bold bg-sky-950 text-sky-300 px-2.5 py-0.5 rounded-full border border-sky-500/30">
+                        0 / 10 Placed
+                    </span>
+                </div>
+                <p class="text-xs text-slate-300 mb-2 leading-tight">
+                    Drag balls onto the numbered spots (1–10) on the tree! Click a ball & pick a color below.
+                </p>
+                <div id="ornament-tray" class="grid grid-cols-5 gap-2 place-items-center py-2 min-h-[126px] bg-slate-950/50 rounded-2xl p-2 border border-white/10">
+                    <!-- 10 Ornaments injected by JS -->
+                </div>
+            </div>
+
+            <!-- Step 2: 10 Target Colors Palette -->
+            <div class="flex-1 bg-slate-900/75 backdrop-blur-md border-2 border-emerald-400/30 rounded-3xl p-3.5 shadow-xl flex flex-col justify-between overflow-y-auto">
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <h2 class="text-sm font-extrabold text-emerald-300 uppercase tracking-wider flex items-center gap-1.5">
+                            <span>2️⃣</span> Change Color
+                        </h2>
+                        <span id="active-ball-badge" class="text-xs font-bold bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full border border-amber-400/40">
+                            Select a Ball
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-300 mb-2 leading-tight">
+                        Click a color to paint the selected ornament!
+                    </p>
+                </div>
+
+                <div id="color-palette" class="grid grid-cols-2 gap-1.5 my-auto">
+                    <!-- 10 Colors injected by JS -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- CENTER PANEL: Interactive Christmas Tree Stage (6 Columns) -->
+        <section class="col-span-6 relative flex flex-col items-center justify-center h-full bg-gradient-to-b from-sky-900/30 via-indigo-950/40 to-emerald-950/50 rounded-3xl border-2 border-white/15 shadow-2xl overflow-hidden">
+
+            <!-- Audio Listening Controls & Status Banner -->
+            <div id="stage-banner" class="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 bg-slate-900/90 border-2 border-amber-300/50 px-3.5 py-1.5 rounded-full shadow-xl flex items-center gap-2 whitespace-nowrap">
+                <button id="btn-play-all-audio" onclick="startGuidedListening()"
+                    class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-xs shadow transition transform hover:scale-105 active:scale-95">
+                    <span>🔊</span>
+                    <span>LISTEN (START #1)</span>
+                </button>
+                <button id="btn-repeat-audio" onclick="repeatCurrentPrompt()"
+                    class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs shadow transition transform hover:scale-105 active:scale-95">
+                    <span>🔁</span>
+                    <span>REPEAT</span>
+                </button>
+                <button id="btn-stop-audio" onclick="stopListeningPrompts()"
+                    class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-black text-xs shadow transition">
+                    <span>⏹</span>
+                    <span>STOP</span>
+                </button>
+                <span id="audio-status-text" class="text-xs md:text-sm font-bold text-amber-100 pl-1">
+                    Press LISTEN to hear #1!
+                </span>
+            </div>
+
+            <!-- Snowy Ground & Presents at bottom -->
+            <div class="absolute bottom-0 inset-x-0 h-14 bg-gradient-to-t from-white via-sky-100 to-sky-200/90 rounded-b-3xl z-0 shadow-inner"></div>
+
+            <!-- Large SVG Christmas Tree -->
+            <div id="tree-wrapper" class="relative w-full h-full max-w-[700px] max-h-[760px] flex items-center justify-center z-10 pt-14 pb-2 px-2">
+                <svg viewBox="0 0 500 560" preserveAspectRatio="xMidYMid meet" class="w-full h-full drop-shadow-2xl overflow-visible">
+                    <defs>
+                        <linearGradient id="treeGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#22c55e" />
+                            <stop offset="50%" stop-color="#15803d" />
+                            <stop offset="100%" stop-color="#064e3b" />
+                        </linearGradient>
+                        <linearGradient id="treeGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#4ade80" />
+                            <stop offset="60%" stop-color="#16a34a" />
+                            <stop offset="100%" stop-color="#065f46" />
+                        </linearGradient>
+                        <linearGradient id="trunkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#451a03" />
+                            <stop offset="40%" stop-color="#78350f" />
+                            <stop offset="100%" stop-color="#451a03" />
+                        </linearGradient>
+                        <linearGradient id="starGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#fef08a" />
+                            <stop offset="50%" stop-color="#facc15" />
+                            <stop offset="100%" stop-color="#d97706" />
+                        </linearGradient>
+                    </defs>
+
+                    <!-- Tree Trunk -->
+                    <rect x="212" y="488" width="76" height="58" rx="8" fill="url(#trunkGrad)" />
+
+                    <!-- Extra-Wide & Tall Tree Tiers (Bottom to Top, with apex at x=250, y=68) -->
+                    <path d="M 250 230 L 25 498 Q 250 522 475 498 Z" fill="url(#treeGrad1)" stroke="#064e3b" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M 250 150 L 62 392 Q 250 418 438 392 Z" fill="url(#treeGrad2)" stroke="#065f46" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M 250 68 L 105 280 Q 250 304 395 280 Z" fill="url(#treeGrad1)" stroke="#047857" stroke-width="3" stroke-linejoin="round"/>
+
+                    <!-- Decorative Gold Garland Ribbons -->
+                    <path d="M 145 228 Q 250 268 355 228" fill="none" stroke="#fde047" stroke-width="4" stroke-dasharray="8 6" opacity="0.75" />
+                    <path d="M 100 342 Q 250 392 400 342" fill="none" stroke="#fde047" stroke-width="4" stroke-dasharray="8 6" opacity="0.75" />
+                    <path d="M 60 452 Q 250 506 440 452" fill="none" stroke="#fde047" stroke-width="4" stroke-dasharray="8 6" opacity="0.75" />
+
+                    <!-- Twinkling Mini Lights -->
+                    <circle cx="195" cy="182" r="5" fill="#f87171" class="twinkle-light" style="animation-delay: 0.1s" />
+                    <circle cx="305" cy="198" r="5" fill="#60a5fa" class="twinkle-light" style="animation-delay: 0.5s" />
+                    <circle cx="155" cy="310" r="5" fill="#fde047" class="twinkle-light" style="animation-delay: 0.9s" />
+                    <circle cx="345" cy="320" r="5" fill="#f472b6" class="twinkle-light" style="animation-delay: 0.3s" />
+                    <circle cx="120" cy="430" r="5" fill="#34d399" class="twinkle-light" style="animation-delay: 0.7s" />
+                    <circle cx="380" cy="435" r="5" fill="#fb923c" class="twinkle-light" style="animation-delay: 1.1s" />
+                    <circle cx="250" cy="360" r="5" fill="#fde047" class="twinkle-light" style="animation-delay: 0.4s" />
+
+                    <!-- Classic Golden Star Tree Topper Centered at the Very Peak (250, 56) -->
+                    <g class="tree-star" transform="translate(250, 56)">
+                        <polygon points="0,-42 12,-14 42,-14 18,5 27,34 0,17 -27,34 -18,5 -42,-14 -12,-14"
+                            fill="url(#starGrad)" stroke="#fef9c3" stroke-width="3" stroke-linejoin="round" />
+                        <circle cx="0" cy="0" r="9" fill="#fef9c3" opacity="0.85" />
+                    </g>
+
+                    <!-- Festive Gift Boxes Under the Tree -->
+                    <!-- Left Red Gift -->
+                    <g transform="translate(75, 495)">
+                        <rect x="0" y="10" width="54" height="42" rx="6" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+                        <rect x="22" y="10" width="10" height="42" fill="#facc15"/>
+                        <rect x="0" y="26" width="54" height="10" fill="#facc15"/>
+                        <path d="M 27 10 C 15 -2, 10 10, 27 10 C 44 10, 39 -2, 27 10" fill="none" stroke="#facc15" stroke-width="4"/>
+                    </g>
+                    <!-- Left-Center Blue Gift -->
+                    <g transform="translate(142, 508)">
+                        <rect x="0" y="8" width="44" height="32" rx="5" fill="#3b82f6" stroke="#1e40af" stroke-width="2"/>
+                        <rect x="18" y="8" width="8" height="32" fill="#f472b6"/>
+                        <rect x="0" y="20" width="44" height="8" fill="#f472b6"/>
+                    </g>
+                    <!-- Right Purple Gift -->
+                    <g transform="translate(315, 505)">
+                        <rect x="0" y="8" width="46" height="35" rx="5" fill="#a855f7" stroke="#6b21a8" stroke-width="2"/>
+                        <rect x="19" y="8" width="8" height="35" fill="#fde047"/>
+                        <rect x="0" y="21" width="46" height="8" fill="#fde047"/>
+                    </g>
+                    <!-- Far Right Gold Gift -->
+                    <g transform="translate(372, 493)">
+                        <rect x="0" y="10" width="52" height="44" rx="6" fill="#f59e0b" stroke="#b45309" stroke-width="2"/>
+                        <rect x="21" y="10" width="10" height="44" fill="#ef4444"/>
+                        <rect x="0" y="27" width="52" height="10" fill="#ef4444"/>
+                    </g>
+                </svg>
+
+                <!-- 10 Interactive Tree Drop Slots Overlay -->
+                <div id="tree-slots-layer" class="absolute inset-0 pointer-events-none">
+                    <!-- Slots 1-10 positioned over the SVG tree via JS -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- RIGHT PANEL: Unlimited Stopwatch Timer, Controls & Classroom Leaderboard (3 Columns) -->
+        <section class="col-span-3 flex flex-col gap-3 h-full overflow-hidden">
+
+            <!-- Large Unlimited Stopwatch Timer Box (Click Timer to Pause/Resume!) -->
+            <div class="bg-slate-900/85 backdrop-blur-md border-2 border-rose-400/40 rounded-3xl p-4 shadow-xl flex flex-col items-center">
+                <div class="flex items-center justify-between w-full mb-1">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-rose-300 flex items-center gap-1">
+                        ⏱️ Student Timer (No Limit)
+                    </span>
+                    <span id="timer-status-pill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600">
+                        READY
+                    </span>
+                </div>
+
+                <!-- Clickable Digital Stopwatch Display -->
+                <button id="timer-click-area" onclick="toggleTimerPause()" title="Click timer to pause or resume!"
+                    class="group w-full py-1 rounded-2xl hover:bg-white/5 transition flex flex-col items-center justify-center cursor-pointer focus:outline-none">
+                    <div id="timer-display" class="text-6xl font-black tracking-tight text-amber-300 drop-shadow-[0_0_15px_rgba(251,191,36,0.4)] font-mono">
+                        0<span class="text-2xl text-amber-200/80 ml-0.5">s</span>
+                    </div>
+                    <span id="timer-click-hint" class="text-[11px] font-bold text-sky-300/80 group-hover:text-amber-300 transition">
+                        👆 Click timer anytime to pause
+                    </span>
+                </button>
+
+                <!-- Timer Control Buttons: START, PAUSE, RESET -->
+                <div class="grid grid-cols-3 gap-2 w-full mt-2">
+                    <button id="btn-start" onclick="startTimer()"
+                        class="py-2.5 px-2 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-slate-950 font-black text-sm shadow-lg border-b-4 border-emerald-800 active:border-b-0 active:translate-y-0.5 transition">
+                        ▶ START
+                    </button>
+                    <button id="btn-pause" onclick="pauseTimer()"
+                        class="py-2.5 px-2 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-slate-950 font-black text-sm shadow-lg border-b-4 border-amber-700 active:border-b-0 active:translate-y-0.5 transition">
+                        ⏸ PAUSE
+                    </button>
+                    <button id="btn-reset" onclick="resetRound()"
+                        class="py-2.5 px-2 rounded-xl bg-gradient-to-b from-rose-500 to-rose-700 hover:from-rose-400 hover:to-rose-600 text-white font-black text-sm shadow-lg border-b-4 border-rose-900 active:border-b-0 active:translate-y-0.5 transition">
+                        🔄 RESET
+                    </button>
+                </div>
+
+                <!-- Finish / Submit Tree Button -->
+                <button id="btn-submit" onclick="finishRound()"
+                    class="w-full mt-2.5 py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 hover:from-sky-300 hover:to-indigo-400 text-white font-black text-base shadow-lg border-b-4 border-indigo-800 active:border-b-0 active:translate-y-0.5 transition flex items-center justify-center gap-2">
+                    <span>✅</span>
+                    <span>DONE! CHECK TREE</span>
+                </button>
+            </div>
+
+            <!-- Classroom Competition Leaderboard -->
+            <div class="flex-1 bg-slate-900/80 backdrop-blur-md border-2 border-amber-400/30 rounded-3xl p-3.5 shadow-xl flex flex-col overflow-hidden">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-sm font-extrabold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+                        <span>🏆</span> Class Leaderboard
+                    </h2>
+                    <button onclick="clearLeaderboard()" class="text-[11px] font-bold text-slate-400 hover:text-rose-300 underline">
+                        Clear
+                    </button>
+                </div>
+
+                <!-- Winner Highlight Banner -->
+                <div id="leader-banner" class="hidden mb-2 bg-gradient-to-r from-amber-500/30 via-yellow-500/30 to-amber-500/30 border border-amber-300 rounded-xl px-3 py-1.5 text-xs font-extrabold text-amber-200 flex items-center gap-2">
+                    <span class="text-base">👑</span>
+                    <span id="leader-banner-text">Fastest 10/10: None yet</span>
+                </div>
+
+                <!-- Scores Table -->
+                <div class="flex-1 overflow-y-auto pr-1">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="text-[11px] text-slate-400 border-b border-white/10 uppercase">
+                                <th class="py-1 pl-1">#</th>
+                                <th class="py-1">Student</th>
+                                <th class="py-1 text-center">Score</th>
+                                <th class="py-1 text-right pr-1">Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-body" class="text-sm font-bold divide-y divide-white/5">
+                            <tr>
+                                <td colspan="4" class="py-6 text-center text-xs text-slate-400 font-normal">
+                                    No scores yet! Start the timer and decorate the tree!
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Next Student Quick Button -->
+                <button onclick="prepareNextPlayer()"
+                    class="mt-2 w-full py-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-500 text-white font-extrabold text-xs uppercase tracking-wider border border-emerald-300/40 transition">
+                    ➕ Next Student Turn
+                </button>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- RESULTS & CELEBRATION MODAL -->
+    <div id="results-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-md p-4">
+        <div class="relative w-full max-w-2xl bg-gradient-to-b from-slate-900 to-slate-950 border-4 border-amber-400 rounded-3xl p-6 shadow-2xl text-center overflow-hidden">
+            <!-- Confetti Canvas inside modal -->
+            <canvas id="confetti-canvas" class="absolute inset-0 pointer-events-none w-full h-full"></canvas>
+
+            <div class="relative z-10">
+                <div id="result-emoji" class="text-6xl mb-2 animate-bounce">🎄</div>
+                <h2 id="result-feedback" class="text-3xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-300 mb-1">
+                    PERFECT! AMAZING JOB!
+                </h2>
+                <p id="result-player-label" class="text-lg font-bold text-sky-300 mb-4">
+                    Student 1
+                </p>
+
+                <!-- Score & Time Badges -->
+                <div class="grid grid-cols-2 gap-4 max-w-md mx-auto mb-5">
+                    <div class="bg-slate-800/90 border-2 border-emerald-400/50 rounded-2xl p-3">
+                        <div class="text-xs font-bold text-emerald-300 uppercase">Final Score</div>
+                        <div id="result-score" class="text-4xl font-black text-white mt-0.5">10 / 10</div>
+                    </div>
+                    <div class="bg-slate-800/90 border-2 border-sky-400/50 rounded-2xl p-3">
+                        <div class="text-xs font-bold text-sky-300 uppercase">Finishing Time</div>
+                        <div id="result-time" class="text-4xl font-black text-amber-300 mt-0.5">24s</div>
+                    </div>
+                </div>
+
+                <!-- Winner Crown Alert (shown if fastest 10/10) -->
+                <div id="winner-callout" class="hidden mb-4 py-2 px-4 rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 font-black text-base shadow-lg">
+                    👑 NEW CLASS CHAMPION! FASTEST PERFECT TREE! 👑
+                </div>
+
+                <!-- Detailed 1-10 Breakdown Grid -->
+                <div class="bg-slate-900/90 border border-white/15 rounded-2xl p-3 mb-5">
+                    <div class="text-xs font-bold text-slate-400 uppercase mb-2">Ornament Check (1–10)</div>
+                    <div id="result-breakdown" class="grid grid-cols-5 gap-2">
+                        <!-- 10 item status cards injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button onclick="closeResultsModal()"
+                        class="px-5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm transition">
+                        👀 View Tree
+                    </button>
+                    <button onclick="prepareNextPlayer()"
+                        class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-green-600 hover:from-emerald-300 hover:to-green-500 text-slate-950 font-black text-base shadow-lg transition transform hover:scale-105">
+                        🎄 Next Student Turn ➔
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TEACHER ANSWER KEY & ROUND CUSTOMIZER MODAL -->
+    <div id="teacher-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
+        <div class="w-full max-w-3xl bg-slate-900 border-2 border-purple-400/60 rounded-3xl p-6 shadow-2xl text-white max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">👩‍🏫</span>
+                    <div>
+                        <h2 class="text-xl font-black text-purple-300">Teacher Secret Answer Key</h2>
+                        <p class="text-xs text-slate-300">Set the target color for each number (1–10). Hidden during student gameplay!</p>
+                    </div>
+                </div>
+                <button onclick="closeTeacherModal()" class="text-slate-400 hover:text-white text-2xl font-bold px-2">&times;</button>
+            </div>
+
+            <!-- Quick Teacher Presets -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/60 p-3 rounded-2xl border border-white/10 mb-4">
+                <span class="text-xs font-bold text-amber-300 uppercase">Quick Round Presets:</span>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="playAllListeningPrompts()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition">
+                        🔊 Play All Audio (1–10)
+                    </button>
+                    <button onclick="loadDefaultKey()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-bold transition">
+                        📋 Default Example Key
+                    </button>
+                    <button onclick="randomizeTeacherKey()" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-bold transition">
+                        🎲 Shuffle New Round
+                    </button>
+                </div>
+            </div>
+
+            <!-- 10 Editable Rows with Read-Aloud Script & Optional TTS Practice Button -->
+            <div id="teacher-key-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 overflow-y-auto pr-1 flex-1">
+                <!-- 10 rows generated by JS -->
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between">
+                <span class="text-xs text-slate-400">Tip: Read each prompt twice clearly to students!</span>
+                <button onclick="closeTeacherModal()"
+                    class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-black text-sm shadow-lg transition">
+                    💾 Save & Hide Key
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast / Message Box (Replaces alert) -->
+    <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300">
+        <div id="toast-text" class="bg-slate-900/95 text-amber-300 border-2 border-amber-400 px-5 py-2.5 rounded-full font-extrabold text-sm shadow-2xl">
+            Message
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. GAME CONFIGURATION & 10 TARGET COLORS
+           ========================================================================= */
+        const COLORS = [
+            { id: 'BLUE',   label: 'BLUE',   hex: '#2563eb', textHex: '#ffffff', border: '#93c5fd' },
+            { id: 'YELLOW', label: 'YELLOW', hex: '#facc15', textHex: '#0f172a', border: '#fef08a' },
+            { id: 'RED',    label: 'RED',    hex: '#dc2626', textHex: '#ffffff', border: '#fca5a5' },
+            { id: 'WHITE',  label: 'WHITE',  hex: '#f8fafc', textHex: '#0f172a', border: '#cbd5e1' },
+            { id: 'BLACK',  label: 'BLACK',  hex: '#1e293b', textHex: '#ffffff', border: '#64748b' },
+            { id: 'GREEN',  label: 'GREEN',  hex: '#16a34a', textHex: '#ffffff', border: '#86efac' },
+            { id: 'PINK',   label: 'PINK',   hex: '#ec4899', textHex: '#ffffff', border: '#f9a8d4' },
+            { id: 'ORANGE', label: 'ORANGE', hex: '#f97316', textHex: '#ffffff', border: '#fdba74' },
+            { id: 'PURPLE', label: 'PURPLE', hex: '#9333ea', textHex: '#ffffff', border: '#d8b4fe' },
+            { id: 'BROWN',  label: 'BROWN',  hex: '#854d0e', textHex: '#ffffff', border: '#fde047' }
+        ];
+
+        // Default Teacher Answer Key (starts with Number 1: It's red, through Number 10)
+        const DEFAULT_ANSWER_KEY = {
+            1: 'RED',
+            2: 'BLUE',
+            3: 'YELLOW',
+            4: 'GREEN',
+            5: 'PINK',
+            6: 'WHITE',
+            7: 'ORANGE',
+            8: 'PURPLE',
+            9: 'BROWN',
+            10: 'BLACK'
+        };
+
+        // Coordinates (%) lowered into comfortable 3rd-grader reach height on the tree
+        const TREE_SLOT_COORDS = [
+            { slot: 1,  x: 50, y: 33 }, // Upper tier center (cleanly beneath the tree-top star)
+            { slot: 2,  x: 38, y: 44 }, // Upper-mid left
+            { slot: 3,  x: 62, y: 44 }, // Upper-mid right
+            { slot: 4,  x: 30, y: 56 }, // Middle left
+            { slot: 5,  x: 50, y: 55 }, // Middle center
+            { slot: 6,  x: 70, y: 56 }, // Middle right
+            { slot: 7,  x: 22, y: 70 }, // Lower left
+            { slot: 8,  x: 41, y: 72 }, // Lower center-left
+            { slot: 9,  x: 59, y: 72 }, // Lower center-right
+            { slot: 10, x: 78, y: 70 }  // Lower right
+        ];
+
+        /* =========================================================================
+           2. STATE MANAGEMENT
+           ========================================================================= */
+        let teacherKey = { ...DEFAULT_ANSWER_KEY };
+        let balls = []; // { id: 1..10, color: colorId, slot: null | 1..10 }
+        let selectedBallId = null;
+
+        // Unlimited Stopwatch Timer & Round State
+        let elapsedSeconds = 0;
+        let timerInterval = null;
+        let isRunning = false;
+        let isRoundOver = false;
+        let playerCounter = 1;
+
+        // Audio Sequence State
+        let isPlayingSequence = false;
+        let sequenceStopRequested = false;
+
+        // Leaderboard State
+        let leaderboard = []; // { name, score, timeTaken, isPerfect }
+
+        // Web Audio Sound Synthesizer
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, type = 'sine', duration = 0.15, delay = 0) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gain.gain.setValueAtTime(0.18, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+
+        function playSoundEffect(effect) {
+            if (!soundEnabled) return;
+            if (effect === 'select') {
+                playTone(520, 'sine', 0.1);
+            } else if (effect === 'color') {
+                playTone(660, 'triangle', 0.12);
+                playTone(880, 'triangle', 0.14, 0.06);
+            } else if (effect === 'drop') {
+                playTone(440, 'sine', 0.1);
+                playTone(587.33, 'sine', 0.15, 0.07);
+            } else if (effect === 'tick') {
+                playTone(800, 'square', 0.05);
+            } else if (effect === 'win') {
+                // Festive Jingle Bells motif
+                const notes = [
+                    [659.25, 0.18, 0.0], [659.25, 0.18, 0.2], [659.25, 0.35, 0.4],
+                    [659.25, 0.18, 0.8], [659.25, 0.18, 1.0], [659.25, 0.35, 1.2],
+                    [659.25, 0.18, 1.6], [783.99, 0.18, 1.8], [523.25, 0.22, 2.0],
+                    [587.33, 0.15, 2.25], [659.25, 0.5, 2.45]
+                ];
+                notes.forEach(([f, d, t]) => playTone(f, 'triangle', d, t));
+            } else if (effect === 'finish') {
+                playTone(523.25, 'triangle', 0.18, 0);
+                playTone(659.25, 'triangle', 0.18, 0.15);
+                playTone(783.99, 'triangle', 0.35, 0.3);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('sound-toggle-btn');
+            if (btn) {
+                btn.textContent = soundEnabled ? '🔊' : '🔇';
+            }
+            showToast(soundEnabled ? '🔊 Sound Effects On' : '🔇 Sound Effects Muted');
+        }
+
+        // Guided Step-by-Step Audio Sequence State (waits for 3rd grader to place ball on current number)
+        let isGuidedListeningActive = false;
+        let currentPromptNumber = 1;
+
+        /* =========================================================================
+           3. INITIALIZATION & RENDERING
+           ========================================================================= */
+        function initGame() {
+            createSnowflakes();
+            randomizeTeacherKey(true);
+            renderColorPalette();
+            resetBallsState();
+            renderAll();
+        }
+
+        function createSnowflakes() {
+            const container = document.getElementById('snow-container');
+            container.innerHTML = '';
+            const flakes = ['❄', '❅', '❆', '•'];
+            for (let i = 0; i < 32; i++) {
+                const span = document.createElement('span');
+                span.className = 'snowflake';
+                span.textContent = flakes[i % flakes.length];
+                span.style.left = Math.random() * 100 + 'vw';
+                span.style.fontSize = (Math.random() * 14 + 10) + 'px';
+                span.style.animationDuration = (Math.random() * 7 + 6) + 's';
+                span.style.animationDelay = (Math.random() * 6) + 's';
+                container.appendChild(span);
+            }
+        }
+
+        function resetBallsState() {
+            balls = [];
+            // Give each ball one of the 10 target colors (shuffled in the tray, without numbers on the balls)
+            const startingColors = [...COLORS].sort(() => Math.random() - 0.5);
+            for (let i = 1; i <= 10; i++) {
+                balls.push({
+                    id: i,
+                    color: startingColors[i - 1].id,
+                    slot: null // In tray initially
+                });
+            }
+            selectedBallId = null;
+        }
+
+        function renderAll() {
+            renderOrnamentTray();
+            renderTreeSlots();
+            updateStatusCounters();
+        }
+
+        function getColorObj(colorId) {
+            return COLORS.find(c => c.id === colorId) || null;
+        }
+
+        function createOrnamentElement(ball, sizeClass = 'w-12 h-12 text-xl', slotNumber = null) {
+            const colorObj = getColorObj(ball.color);
+            const el = document.createElement('div');
+            el.className = `ornament relative rounded-full flex items-center justify-center font-black select-none ${sizeClass} ${selectedBallId === ball.id ? 'selected-ball' : ''}`;
+            el.draggable = !isRoundOver;
+            el.dataset.ballId = ball.id;
+
+            // Ornament Gold Cap on top
+            const cap = document.createElement('div');
+            cap.className = 'absolute -top-1.5 w-4 h-2 bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-500 rounded-t-sm border border-amber-700/60 pointer-events-none';
+            el.appendChild(cap);
+
+            // Color styling
+            if (colorObj) {
+                el.style.backgroundColor = colorObj.hex;
+                el.style.color = colorObj.textHex;
+                el.style.border = `2.5px solid ${colorObj.border}`;
+            } else {
+                el.style.backgroundColor = '#cbd5e1';
+                el.style.color = '#0f172a';
+                el.style.border = '2.5px solid #94a3b8';
+            }
+
+            // Show the tree spot number badge only when placed on a numbered tree spot
+            if (slotNumber !== null) {
+                const spotTag = document.createElement('span');
+                spotTag.textContent = slotNumber;
+                spotTag.className = 'pointer-events-none px-1.5 py-0.5 rounded-full bg-slate-950/75 text-amber-200 text-xs font-black border border-amber-300/60 shadow';
+                el.appendChild(spotTag);
+            }
+
+            // Click to select ball for coloring
+            el.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (isRoundOver) return;
+                selectBall(ball.id);
+            });
+
+            // Drag Start
+            el.addEventListener('dragstart', (e) => {
+                if (isRoundOver) {
+                    e.preventDefault();
+                    return;
+                }
+                selectBall(ball.id, false);
+                e.dataTransfer.setData('text/plain', String(ball.id));
+                e.dataTransfer.effectAllowed = 'move';
+            });
+
+            return el;
+        }
+
+        function renderOrnamentTray() {
+            const tray = document.getElementById('ornament-tray');
+            tray.innerHTML = '';
+
+            // Allow dropping a ball back into the tray if student wants to move it off the tree
+            tray.ondragover = (e) => { e.preventDefault(); };
+            tray.ondrop = (e) => {
+                e.preventDefault();
+                if (isRoundOver) return;
+                const ballId = parseInt(e.dataTransfer.getData('text/plain'), 10);
+                const ball = balls.find(b => b.id === ballId);
+                if (ball) {
+                    ball.slot = null;
+                    playSoundEffect('drop');
+                    renderAll();
+                }
+            };
+
+            for (let i = 1; i <= 10; i++) {
+                const ball = balls.find(b => b.id === i);
+                if (ball && ball.slot === null) {
+                    tray.appendChild(createOrnamentElement(ball, 'w-12 h-12 text-xl', null));
+                } else {
+                    // Empty placeholder socket in tray
+                    const empty = document.createElement('div');
+                    empty.className = 'w-12 h-12 rounded-full border-2 border-dashed border-slate-700/80 flex items-center justify-center text-sm font-bold text-slate-600';
+                    empty.textContent = '•';
+                    tray.appendChild(empty);
+                }
+            }
+        }
+
+        function renderTreeSlots() {
+            const layer = document.getElementById('tree-slots-layer');
+            layer.innerHTML = '';
+
+            TREE_SLOT_COORDS.forEach(coord => {
+                const slotDiv = document.createElement('div');
+                slotDiv.className = 'tree-slot pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full flex items-center justify-center';
+                slotDiv.style.left = coord.x + '%';
+                slotDiv.style.top = coord.y + '%';
+                slotDiv.dataset.slot = coord.slot;
+
+                const occupant = balls.find(b => b.slot === coord.slot);
+
+                if (occupant) {
+                    slotDiv.appendChild(createOrnamentElement(occupant, 'w-16 h-16 text-2xl', coord.slot));
+                } else {
+                    // Numbered target ring (1-10) directly on the Christmas tree
+                    slotDiv.classList.add('border-2', 'border-dashed', 'border-amber-200/80', 'bg-slate-950/45', 'hover:border-amber-300', 'hover:bg-amber-300/25', 'shadow-inner');
+                    slotDiv.innerHTML = `<span class="text-2xl font-black text-amber-200 drop-shadow pointer-events-none">${coord.slot}</span>`;
+
+                    // Click-to-place convenience if a ball is already selected!
+                    slotDiv.addEventListener('click', () => {
+                        if (isRoundOver) return;
+                        if (selectedBallId !== null) {
+                            placeBallInSlot(selectedBallId, coord.slot);
+                        } else {
+                            showToast(`Select or drag a ball onto spot #${coord.slot}!`);
+                        }
+                    });
+                }
+
+                // Drag & Drop handlers on slot
+                slotDiv.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    if (!isRoundOver) slotDiv.classList.add('drag-over');
+                });
+                slotDiv.addEventListener('dragleave', () => {
+                    slotDiv.classList.remove('drag-over');
+                });
+                slotDiv.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    slotDiv.classList.remove('drag-over');
+                    if (isRoundOver) return;
+                    const draggedBallId = parseInt(e.dataTransfer.getData('text/plain'), 10);
+                    if (!isNaN(draggedBallId)) {
+                        placeBallInSlot(draggedBallId, coord.slot);
+                    }
+                });
+
+                layer.appendChild(slotDiv);
+            });
+        }
+
+        function placeBallInSlot(ballId, targetSlot) {
+            const draggedBall = balls.find(b => b.id === ballId);
+            if (!draggedBall) return;
+
+            // If another ball is already in targetSlot, swap or return it to tray
+            const existingOccupant = balls.find(b => b.slot === targetSlot && b.id !== ballId);
+            if (existingOccupant) {
+                existingOccupant.slot = draggedBall.slot; // Swaps positions smoothly
+            }
+
+            draggedBall.slot = targetSlot;
+            selectedBallId = ballId;
+            playSoundEffect('drop');
+            renderAll();
+
+            // Advance guided audio ONLY when the student drags a ball onto the active number spot!
+            if (isGuidedListeningActive && !isRoundOver && targetSlot === currentPromptNumber) {
+                advanceToNextGuidedPrompt();
+            }
+        }
+
+        function renderColorPalette() {
+            const palette = document.getElementById('color-palette');
+            palette.innerHTML = '';
+
+            COLORS.forEach(c => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'flex items-center gap-2 px-2.5 py-2 rounded-xl font-extrabold text-xs tracking-wide shadow-md border-2 transition transform hover:scale-105 active:scale-95';
+                btn.style.backgroundColor = c.hex;
+                btn.style.color = c.textHex;
+                btn.style.borderColor = c.border;
+
+                // Mini glossy swatch dot
+                btn.innerHTML = `
+                    <span class="w-4 h-4 rounded-full border border-black/30 shadow-inner flex-shrink-0" style="background:${c.hex}"></span>
+                    <span class="truncate">${c.label}</span>
+                `;
+
+                btn.addEventListener('click', () => {
+                    if (isRoundOver) return;
+                    applyColorToSelectedBall(c.id);
+                });
+
+                palette.appendChild(btn);
+            });
+        }
+
+        function selectBall(ballId, playAudio = true) {
+            selectedBallId = ballId;
+            if (playAudio) playSoundEffect('select');
+            renderAll();
+        }
+
+        function applyColorToSelectedBall(colorId) {
+            if (selectedBallId === null) {
+                showToast('👆 Click or drag a Christmas ball first!');
+                return;
+            }
+            const ball = balls.find(b => b.id === selectedBallId);
+            if (ball) {
+                ball.color = colorId;
+                playSoundEffect('color');
+                renderAll();
+            }
+        }
+
+        function updateStatusCounters() {
+            const placedCount = balls.filter(b => b.slot !== null).length;
+            document.getElementById('placed-counter').textContent = `${placedCount} / 10 Placed`;
+
+            const badge = document.getElementById('active-ball-badge');
+            if (selectedBallId !== null) {
+                const ball = balls.find(b => b.id === selectedBallId);
+                const colorLabel = ball && ball.color ? ball.color : 'NO COLOR';
+                const spotLabel = ball && ball.slot ? `Spot #${ball.slot}` : 'Tray Ball';
+                badge.textContent = `${spotLabel} (${colorLabel})`;
+                badge.className = 'text-xs font-extrabold bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full shadow';
+            } else {
+                badge.textContent = 'Select a Ball';
+                badge.className = 'text-xs font-bold bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full border border-amber-400/40';
+            }
+        }
+
+        /* =========================================================================
+           4. UNLIMITED TIMER & ROUND CONTROLS (CLICK TIMER TO PAUSE/RESUME)
+           ========================================================================= */
+        function formatSeconds(totalSec) {
+            if (totalSec < 60) {
+                return `${totalSec}<span class="text-2xl opacity-80 ml-0.5">s</span>`;
+            }
+            const mins = Math.floor(totalSec / 60);
+            const secs = String(totalSec % 60).padStart(2, '0');
+            return `${mins}:${secs}`;
+        }
+
+        function startTimer() {
+            if (isRunning) return;
+            if (isRoundOver) {
+                resetRound();
+            }
+            initAudio();
+            isRunning = true;
+            updateTimerUI();
+
+            timerInterval = setInterval(() => {
+                elapsedSeconds++;
+                updateTimerUI();
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            if (!isRunning) return;
+            clearInterval(timerInterval);
+            isRunning = false;
+            updateTimerUI();
+            showToast(`⏸ Timer Paused at ${elapsedSeconds}s`);
+        }
+
+        function toggleTimerPause() {
+            if (isRoundOver) return;
+            if (isRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+                showToast('▶ Timer Started');
+            }
+        }
+
+        function resetRound() {
+            stopListeningPrompts();
+            clearInterval(timerInterval);
+            isRunning = false;
+            isRoundOver = false;
+            elapsedSeconds = 0;
+            resetBallsState();
+            closeResultsModal();
+            updateTimerUI();
+            renderAll();
+            document.getElementById('audio-status-text').textContent = 'Press LISTEN to hear #1!';
+        }
+
+        function prepareNextPlayer() {
+            playerCounter++;
+            const nameInput = document.getElementById('student-name');
+            nameInput.value = `Student ${playerCounter}`;
+            randomizeTeacherKey(true);
+            resetRound();
+            nameInput.focus();
+            nameInput.select();
+            showToast(`🎲 New colors shuffled for ${nameInput.value}! Press START & LISTEN.`);
+        }
+
+        function updateTimerUI() {
+            const display = document.getElementById('timer-display');
+            const pill = document.getElementById('timer-status-pill');
+            const hint = document.getElementById('timer-click-hint');
+
+            display.innerHTML = formatSeconds(elapsedSeconds);
+            display.className = 'text-6xl font-black tracking-tight text-amber-300 drop-shadow-[0_0_15px_rgba(251,191,36,0.4)] font-mono';
+
+            if (isRoundOver) {
+                pill.textContent = 'FINISHED';
+                pill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40';
+                hint.textContent = 'Round complete!';
+            } else if (isRunning) {
+                pill.textContent = 'RUNNING';
+                pill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+                hint.textContent = '👆 Click timer when student is done to pause';
+            } else if (elapsedSeconds > 0) {
+                pill.textContent = 'PAUSED';
+                pill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40';
+                hint.textContent = '⏸ Paused — Click timer to resume';
+            } else {
+                pill.textContent = 'READY';
+                pill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600';
+                hint.textContent = '👆 Click timer or START to begin';
+            }
+        }
+
+        /* =========================================================================
+           5. SCORING, AUTOMATIC CHECKING & LEADERBOARD
+           ========================================================================= */
+        function finishRound() {
+            if (isRoundOver) return;
+            stopListeningPrompts();
+            clearInterval(timerInterval);
+            isRunning = false;
+            isRoundOver = true;
+            updateTimerUI();
+
+            const rawName = document.getElementById('student-name').value.trim();
+            const studentName = rawName || `Student ${playerCounter}`;
+            const timeTaken = Math.max(1, elapsedSeconds);
+
+            let score = 0;
+            const breakdown = [];
+
+            for (let slotNum = 1; slotNum <= 10; slotNum++) {
+                // Check whichever ball was placed onto tree spot #slotNum
+                const placedBall = balls.find(b => b.slot === slotNum);
+                const expectedColor = teacherKey[slotNum];
+                const isPlacedOnTree = Boolean(placedBall);
+                const isColorMatch = placedBall && placedBall.color === expectedColor;
+                const isCorrect = isPlacedOnTree && isColorMatch;
+
+                if (isCorrect) score++;
+
+                breakdown.push({
+                    num: slotNum,
+                    expectedColor,
+                    chosenColor: placedBall ? placedBall.color : null,
+                    isPlacedOnTree,
+                    isCorrect
+                });
+            }
+
+            // Record in Leaderboard
+            const isPerfect = score === 10;
+            leaderboard.push({
+                name: studentName,
+                score,
+                timeTaken,
+                isPerfect
+            });
+
+            // Sort Leaderboard:
+            // 1. Higher score wins (so 10/10 ranks at the top)
+            // 2. If tied on score, faster finishing time (lower timeTaken) wins!
+            leaderboard.sort((a, b) => {
+                if (b.score !== a.score) return b.score - a.score;
+                return a.timeTaken - b.timeTaken;
+            });
+
+            renderLeaderboard();
+            showResultsModal(studentName, score, timeTaken, breakdown);
+        }
+
+        function renderLeaderboard() {
+            const tbody = document.getElementById('leaderboard-body');
+            const banner = document.getElementById('leader-banner');
+            const bannerText = document.getElementById('leader-banner-text');
+
+            if (leaderboard.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="py-6 text-center text-xs text-slate-400 font-normal">
+                            No scores yet! Start the timer and decorate the tree!
+                        </td>
+                    </tr>`;
+                banner.classList.add('hidden');
+                return;
+            }
+
+            // Find fastest perfect score (10/10)
+            const perfectPlayers = leaderboard.filter(p => p.score === 10);
+            if (perfectPlayers.length > 0) {
+                const champ = perfectPlayers[0]; // Already sorted by fastest time
+                banner.classList.remove('hidden');
+                bannerText.textContent = `Winner: ${champ.name} (10/10 in ${champ.timeTaken}s)`;
+            } else {
+                const leader = leaderboard[0];
+                banner.classList.remove('hidden');
+                bannerText.textContent = `Leader: ${leader.name} (${leader.score}/10 in ${leader.timeTaken}s)`;
+            }
+
+            tbody.innerHTML = '';
+            leaderboard.forEach((entry, idx) => {
+                const isTopWinner = idx === 0 && entry.score === 10;
+                const tr = document.createElement('tr');
+                tr.className = isTopWinner
+                    ? 'bg-amber-400/20 text-amber-200'
+                    : 'hover:bg-white/5 text-slate-100';
+
+                const rankBadge = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+
+                tr.innerHTML = `
+                    <td class="py-1.5 pl-1">${rankBadge}</td>
+                    <td class="py-1.5 truncate max-w-[95px]">${escapeHtml(entry.name)}</td>
+                    <td class="py-1.5 text-center">
+                        <span class="px-2 py-0.5 rounded-full text-xs ${entry.score === 10 ? 'bg-emerald-500 text-slate-950 font-black' : 'bg-slate-800 text-sky-300'}">
+                            ${entry.score}/10
+                        </span>
+                    </td>
+                    <td class="py-1.5 text-right pr-1 font-mono text-xs text-amber-300">${entry.timeTaken}s</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function clearLeaderboard() {
+            leaderboard = [];
+            renderLeaderboard();
+            showToast('Leaderboard cleared');
+        }
+
+        function showResultsModal(studentName, score, timeTaken, breakdown) {
+            const modal = document.getElementById('results-modal');
+            const feedbackEl = document.getElementById('result-feedback');
+            const emojiEl = document.getElementById('result-emoji');
+            const winnerCallout = document.getElementById('winner-callout');
+
+            // Exact feedback tiers requested by user
+            let feedbackText = '';
+            let emoji = '🎄';
+            if (score === 10) {
+                feedbackText = 'PERFECT! AMAZING JOB!';
+                emoji = '🌟🎅🌟';
+            } else if (score >= 7) {
+                feedbackText = 'GREAT JOB!';
+                emoji = '🎄✨';
+            } else if (score >= 4) {
+                feedbackText = 'GOOD TRY!';
+                emoji = '⛄👍';
+            } else {
+                feedbackText = 'KEEP PRACTICING!';
+                emoji = '🦌💪';
+            }
+
+            emojiEl.textContent = emoji;
+            feedbackEl.textContent = feedbackText;
+            document.getElementById('result-player-label').textContent = studentName;
+            document.getElementById('result-score').textContent = `${score} / 10`;
+            document.getElementById('result-time').textContent = `${timeTaken}s`;
+
+            // Check if this student is currently the #1 fastest 10/10 winner
+            const isCurrentChampion = leaderboard.length > 0 &&
+                leaderboard[0].name === studentName &&
+                leaderboard[0].score === 10 &&
+                leaderboard[0].timeTaken === timeTaken;
+
+            if (isCurrentChampion) {
+                winnerCallout.classList.remove('hidden');
+                playSoundEffect('win');
+                launchConfetti();
+            } else {
+                winnerCallout.classList.add('hidden');
+                if (score >= 7) {
+                    playSoundEffect('win');
+                    launchConfetti();
+                } else {
+                    playSoundEffect('finish');
+                }
+            }
+
+            // Render 1–10 Breakdown Cards
+            const breakdownGrid = document.getElementById('result-breakdown');
+            breakdownGrid.innerHTML = '';
+
+            breakdown.forEach(item => {
+                const expectedObj = getColorObj(item.expectedColor);
+                const chosenObj = getColorObj(item.chosenColor);
+                const card = document.createElement('div');
+                card.className = `rounded-xl p-1.5 border text-xs flex flex-col items-center ${
+                    item.isCorrect
+                        ? 'bg-emerald-950/70 border-emerald-400/60 text-emerald-200'
+                        : 'bg-rose-950/70 border-rose-400/60 text-rose-200'
+                }`;
+
+                const statusIcon = item.isCorrect ? '✅' : '❌';
+                const studentChoiceText = !item.isPlacedOnTree
+                    ? 'Not on tree'
+                    : (chosenObj ? chosenObj.label : 'No color');
+
+                card.innerHTML = `
+                    <div class="font-black text-sm">#${item.num} ${statusIcon}</div>
+                    <div class="text-[10px] opacity-80 truncate w-full text-center">You: ${studentChoiceText}</div>
+                    <div class="mt-0.5 px-1.5 py-0.2 rounded text-[10px] font-extrabold"
+                         style="background:${expectedObj.hex}; color:${expectedObj.textHex}">
+                        ${expectedObj.label}
+                    </div>
+                `;
+                breakdownGrid.appendChild(card);
+            });
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResultsModal() {
+            const modal = document.getElementById('results-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        /* =========================================================================
+           6. TEACHER ANSWER KEY CUSTOMIZER (HIDDEN FROM STUDENTS DURING GAME)
+           ========================================================================= */
+        function openTeacherModal() {
+            if (isRunning) {
+                pauseTimer();
+            }
+            renderTeacherKeyList();
+            const modal = document.getElementById('teacher-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTeacherModal() {
+            const modal = document.getElementById('teacher-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            showToast('👩‍🏫 Secret Answer Key Saved!');
+        }
+
+        function renderTeacherKeyList() {
+            const container = document.getElementById('teacher-key-list');
+            container.innerHTML = '';
+
+            for (let num = 1; num <= 10; num++) {
+                const currentColorId = teacherKey[num];
+                const colorObj = getColorObj(currentColorId);
+                const sentence = `Number ${num}. It's ${currentColorId.toLowerCase()}.`;
+
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 bg-slate-800/90 border border-white/10 rounded-2xl p-2.5';
+
+                // Number badge + Read-aloud sentence
+                const leftSide = document.createElement('div');
+                leftSide.className = 'flex items-center gap-2.5';
+                leftSide.innerHTML = `
+                    <span class="w-8 h-8 rounded-full flex items-center justify-center font-black text-sm border shadow"
+                          style="background:${colorObj.hex}; color:${colorObj.textHex}; border-color:${colorObj.border}">
+                        ${num}
+                    </span>
+                    <div>
+                        <div class="text-sm font-extrabold text-white">"${sentence}"</div>
+                    </div>
+                `;
+
+                // Dropdown + Speak button
+                const rightSide = document.createElement('div');
+                rightSide.className = 'flex items-center gap-1.5';
+
+                const select = document.createElement('select');
+                select.className = 'bg-slate-950 border border-slate-600 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-amber-300 focus:outline-none';
+                COLORS.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.id;
+                    opt.textContent = c.label;
+                    if (c.id === currentColorId) opt.selected = true;
+                    select.appendChild(opt);
+                });
+
+                select.addEventListener('change', (e) => {
+                    teacherKey[num] = e.target.value;
+                    renderTeacherKeyList();
+                });
+
+                // Optional TTS helper button for teacher reference
+                const speakBtn = document.createElement('button');
+                speakBtn.type = 'button';
+                speakBtn.title = 'Play Audio Prompt';
+                speakBtn.className = 'p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs';
+                speakBtn.textContent = '🔊';
+                speakBtn.onclick = () => speakSentence(`Number ${num}: It's ${teacherKey[num].toLowerCase()}.`);
+
+                rightSide.appendChild(select);
+                rightSide.appendChild(speakBtn);
+
+                row.appendChild(leftSide);
+                row.appendChild(rightSide);
+                container.appendChild(row);
+            }
+        }
+
+        function loadDefaultKey() {
+            teacherKey = { ...DEFAULT_ANSWER_KEY };
+            renderTeacherKeyList();
+            showToast('Loaded default example key');
+        }
+
+        function randomizeTeacherKey(silent = false) {
+            const shuffled = [...COLORS].sort(() => Math.random() - 0.5);
+            for (let i = 1; i <= 10; i++) {
+                teacherKey[i] = shuffled[i - 1].id;
+            }
+            renderTeacherKeyList();
+            if (!silent) {
+                showToast('🎲 Generated new random round key!');
+            }
+        }
+
+        function speakSentence(text) {
+            return new Promise((resolve) => {
+                if (!('speechSynthesis' in window)) {
+                    resolve();
+                    return;
+                }
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'en-US';
+                utter.rate = 0.85;
+                utter.onend = () => resolve();
+                utter.onerror = () => resolve();
+                window.speechSynthesis.speak(utter);
+            });
+        }
+
+        function speakCurrentGuidedPrompt() {
+            if (!isGuidedListeningActive || currentPromptNumber > 10) return;
+            const colorWord = teacherKey[currentPromptNumber].toLowerCase();
+            const sentence = `Number ${currentPromptNumber}: It's ${colorWord}.`;
+            const statusText = document.getElementById('audio-status-text');
+            if (statusText) {
+                statusText.textContent = `🔊 Drag a ball onto #${currentPromptNumber}!`;
+            }
+            speakSentence(sentence);
+        }
+
+        function startGuidedListening() {
+            if (isRoundOver) return;
+            // Find the first unplaced number (1..10) so we start where the student needs help
+            let firstOpen = 1;
+            for (let n = 1; n <= 10; n++) {
+                if (!balls.some(b => b.slot === n)) {
+                    firstOpen = n;
+                    break;
+                }
+            }
+            currentPromptNumber = firstOpen;
+            isGuidedListeningActive = true;
+
+            // Automatically start the timer if the teacher hasn't started it yet
+            if (!isRunning && elapsedSeconds === 0) {
+                startTimer();
+            }
+
+            updateAudioControlsUI();
+            speakCurrentGuidedPrompt();
+        }
+
+        function repeatCurrentPrompt() {
+            if (!isGuidedListeningActive || currentPromptNumber > 10) return;
+            speakCurrentGuidedPrompt();
+        }
+
+        function advanceToNextGuidedPrompt() {
+            // Find the next number after currentPromptNumber that doesn't have a ball yet
+            let nextNum = null;
+            for (let n = currentPromptNumber + 1; n <= 10; n++) {
+                if (!balls.some(b => b.slot === n)) {
+                    nextNum = n;
+                    break;
+                }
+            }
+            if (nextNum === null) {
+                for (let n = 1; n <= 10; n++) {
+                    if (!balls.some(b => b.slot === n)) {
+                        nextNum = n;
+                        break;
+                    }
+                }
+            }
+
+            if (nextNum !== null) {
+                currentPromptNumber = nextNum;
+                updateAudioControlsUI();
+                setTimeout(() => {
+                    if (isGuidedListeningActive && !isRoundOver) {
+                        speakCurrentGuidedPrompt();
+                    }
+                }, 450);
+            } else {
+                // All 10 spots have balls placed on them!
+                isGuidedListeningActive = false;
+                updateAudioControlsUI();
+                const statusText = document.getElementById('audio-status-text');
+                if (statusText) {
+                    statusText.textContent = '🎉 All 10 placed! Click timer or DONE!';
+                }
+            }
+        }
+
+        function playAllListeningPrompts() {
+            closeTeacherModal();
+            startGuidedListening();
+        }
+
+        function updateAudioControlsUI() {
+            const playBtn = document.getElementById('btn-play-all-audio');
+            const repeatBtn = document.getElementById('btn-repeat-audio');
+            const stopBtn = document.getElementById('btn-stop-audio');
+            if (!playBtn || !repeatBtn || !stopBtn) return;
+
+            if (isGuidedListeningActive) {
+                playBtn.classList.add('hidden');
+                repeatBtn.classList.remove('hidden');
+                repeatBtn.classList.add('flex');
+                stopBtn.classList.remove('hidden');
+                stopBtn.classList.add('flex');
+            } else {
+                playBtn.classList.remove('hidden');
+                repeatBtn.classList.add('hidden');
+                repeatBtn.classList.remove('flex');
+                stopBtn.classList.add('hidden');
+                stopBtn.classList.remove('flex');
+            }
+        }
+
+        function stopListeningPrompts() {
+            isGuidedListeningActive = false;
+            currentPromptNumber = 1;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            updateAudioControlsUI();
+            const statusText = document.getElementById('audio-status-text');
+            if (statusText) {
+                statusText.textContent = 'Press LISTEN to hear #1!';
+            }
+        }
+
+        /* =========================================================================
+           7. CONFETTI & UTILITY HELPERS
+           ========================================================================= */
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.offsetWidth || 640;
+            canvas.height = canvas.offsetHeight || 480;
+
+            const pieces = [];
+            const palette = ['#facc15', '#ef4444', '#22c55e', '#3b82f6', '#ec4899', '#a855f7'];
+            for (let i = 0; i < 90; i++) {
+                pieces.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    w: Math.random() * 10 + 5,
+                    h: Math.random() * 6 + 4,
+                    color: palette[Math.floor(Math.random() * palette.length)],
+                    vy: Math.random() * 3 + 2,
+                    vx: (Math.random() - 0.5) * 2,
+                    rot: Math.random() * 360
+                });
+            }
+
+            let frames = 0;
+            function animateConfetti() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.y += p.vy;
+                    p.x += p.vx;
+                    p.rot += 4;
+                    if (p.y > canvas.height) p.y = -10;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rot * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+                frames++;
+                if (frames < 180) {
+                    requestAnimationFrame(animateConfetti);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            animateConfetti();
+        }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-text').textContent = msg;
+            box.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
